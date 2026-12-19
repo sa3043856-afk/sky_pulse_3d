@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sky Pulse 3D — City Drive</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="sceneContainer"></div>
+
+  <!-- Gameplay HUD -->
+  <header id="hud" class="hud hidden">
+    <div class="hud-group">
+      <div class="pill player-pill">
+        <span class="dot"></span>
+        <span id="hudPlayerName">Runner</span>
+      </div>
+      <div class="pill">⭐ <strong id="hudScore">0</strong></div>
+      <div class="pill coin-pill">🪙 <strong id="hudTotalCoins">0</strong></div>
+      <div class="pill mode-pill">⚡ <span id="hudStatus">120</span></div>
+    </div>
+    <div class="hud-group">
+      <button id="muteBtn" class="icon-btn" type="button" aria-label="Sound">🔊</button>
+      <button id="pauseBtn" class="icon-btn" type="button" aria-label="Pause">⏸️</button>
+    </div>
+  </header>
+
+  <!-- 1. Loading Screen -->
+  <section id="loadingScreen" class="screen active">
+    <div class="card glass">
+      <h1 class="brand-title">SKY PULSE 3D</h1>
+      <p id="loadingStepText" class="subtitle">Loading...</p>
+      <div class="progress-track">
+        <div id="loadingBar" class="progress-fill"></div>
+      </div>
+      <div id="loadingPercent" class="muted">0%</div>
+    </div>
+  </section>
+
+  <!-- 2. Login Screen -->
+  <section id="loginScreen" class="screen">
+    <div class="card glass">
+      <h2>Login</h2>
+      <p class="subtitle">Gmail aur unique username se progress, coins aur leaderboard save karo.</p>
+      <form id="loginForm" novalidate>
+        <label class="field-label" for="playerEmailInput">Email / Gmail</label>
+        <input
+          id="playerEmailInput"
+          type="email"
+          maxlength="120"
+          autocomplete="email"
+          placeholder="you@gmail.com"
+          required
+        />
+
+        <label class="field-label" for="playerNameInput">Unique Username</label>
+        <input
+          id="playerNameInput"
+          type="text"
+          maxlength="18"
+          autocomplete="off"
+          placeholder="Enter unique username (e.g. Sabir)"
+        />
+
+        <p id="authStatusMsg" class="muted" style="min-height:18px;margin:8px 0 0;"></p>
+
+        <div class="btn-row">
+          <button id="loginSubmitBtn" class="btn primary" type="submit">Login &amp; Save</button>
+          <button id="guestLoginBtn" class="btn secondary" type="button">Guest</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 3. Full-Screen Lobby -->
+  <section id="welcomeScreen" class="screen lobby-overlay">
+    <div class="lobby-top">
+      <div class="lobby-brand">
+        <h1 class="lobby-title">SKY PULSE 3D</h1>
+      </div>
+      <div class="lobby-stats">
+        <div class="pill">👤 <strong id="homePlayerName">Runner</strong></div>
+        <div class="pill">🏆 <strong id="homeBestScore">0</strong></div>
+        <div class="pill coin-pill">🪙 <strong id="homeTotalCoins">0</strong></div>
+      </div>
+    </div>
+
+    <div class="lobby-bottom">
+      <div class="lobby-nav-wrap">
+        <div class="lobby-nav">
+          <button id="welcomeLeaderboardBtn" class="btn accent" type="button">🏅 Leaderboard</button>
+          <button id="welcomeStoreBtn" class="btn accent" type="button">🛒 Store</button>
+          <button id="lobbySettingsBtn" class="btn secondary" type="button" aria-expanded="false">⚙️ Settings</button>
+        </div>
+
+        <div id="lobbySettingsPanel" class="settings-popover hidden">
+          <button id="settingsSoundBtn" class="settings-item-btn" type="button">
+            <span>🔊 Sound</span>
+            <strong id="settingsSoundStatus">ON</strong>
+          </button>
+          <button id="settingsLoginBtn" class="settings-item-btn" type="button">
+            <span>🔑 Login</span>
+            <strong>→</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="lobby-cta">
+        <button id="welcomeStartBtn" class="btn play-cta" type="button">▶ DRIVE NOW</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3B. Live Leaderboard Screen -->
+  <section id="leaderboardScreen" class="screen">
+    <div class="card glass wide-card">
+      <div class="store-header">
+        <div>
+          <h2>🏅 Live Leaderboard</h2>
+          <p id="lbMyRankText" class="muted">Your Rank: --</p>
+        </div>
+        <button id="lbRefreshBtn" class="btn secondary" type="button">↻ Refresh</button>
+      </div>
+
+      <div id="leaderboardList" class="store-grid"></div>
+
+      <div class="btn-row">
+        <button id="lbBackBtn" class="btn secondary" type="button">← Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Store Screen -->
+  <section id="storeScreen" class="screen">
+    <div class="card glass wide-card">
+      <div class="store-header">
+        <div>
+          <h2>🛒 Store</h2>
+        </div>
+        <div class="pill coin-pill">🪙 <strong id="storeCoins">0</strong></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="colors" type="button">🎨 Colours</button>
+        <button class="tab-btn" data-tab="trails" type="button">✨ Accent</button>
+        <button class="tab-btn" data-tab="skills" type="button">⚡ Boost</button>
+      </div>
+
+      <div id="storeItemsList" class="store-grid"></div>
+
+      <div class="btn-row">
+        <button id="storePlayBtn" class="btn primary" type="button">▶ DRIVE</button>
+        <button id="storeBackBtn" class="btn secondary" type="button">← Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Menu Screen -->
+  <section id="menuScreen" class="screen">
+    <div class="card glass">
+      <h2>⚙️ Settings</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span>LVL</span>
+          <strong id="menuLevel">1</strong>
+        </div>
+        <div class="stat-box">
+          <span>🏆</span>
+          <strong id="menuBestScore">0</strong>
+        </div>
+        <div class="stat-box">
+          <span>🪙</span>
+          <strong id="menuTotalCoins">0</strong>
+        </div>
+      </div>
+
+      <div id="menuMissionText" class="mission-banner">Lv.1 • +1 Lv / 30k</div>
+
+      <div class="option-group">
+        <label class="toggle-row">
+          <span>🔊 Sound</span>
+          <input id="soundToggle" type="checkbox" checked />
+        </label>
+        <button id="menuLoginBtn" class="btn secondary" type="button">🔑 Login / Account</button>
+      </div>
+
+      <div class="btn-row">
+        <button id="menuStoreBtn" class="btn accent" type="button">🛒 Store</button>
+        <button id="menuStartBtn" class="btn primary" type="button">▶ DRIVE</button>
+        <button id="menuBackBtn" class="btn secondary" type="button">←</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Pause Screen -->
+  <section id="pauseScreen" class="screen">
+    <div class="card glass">
+      <h2>⏸️ Paused</h2>
+      <div class="btn-row">
+        <button id="resumeBtn" class="btn primary" type="button">▶ Resume</button>
+        <button id="pauseRestartBtn" class="btn secondary" type="button">↻ Restart</button>
+        <button id="pauseMenuBtn" class="btn secondary" type="button">🏠</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Game Over Screen -->
+  <section id="gameOverScreen" class="screen">
+    <div class="card glass">
+      <h2>Run Over</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span>⭐</span>
+          <strong id="goScore">0</strong>
+        </div>
+        <div class="stat-box">
+          <span>🪙</span>
+          <strong id="goRunCoins">0</strong>
+        </div>
+        <div class="stat-box">
+          <span>LVL</span>
+          <strong id="goLevel">1</strong>
+        </div>
+      </div>
+      <p id="reviveInfoText" class="muted revive-note">2 / 2</p>
+      <div class="btn-row">
+        <button id="watchAdBtn" class="btn accent" type="button">↻ Revive (2)</button>
+        <button id="restartBtn" class="btn primary" type="button">▶ Again</button>
+        <button id="goStoreBtn" class="btn secondary" type="button">🛒</button>
+        <button id="goMenuBtn" class="btn secondary" type="button">🏠</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Revive Ad Overlay -->
+  <section id="adOverlay" class="screen">
+    <div class="card glass">
+      <h3>↻ Revive</h3>
+      <p id="adCountdownText" class="subtitle">2s...</p>
+      <div class="progress-track">
+        <div id="adProgressBar" class="progress-fill"></div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    window.THREE = Object.assign({}, THREE, { GLTFLoader });
+    await import("./script.js");
+  </script>
+</body>
+</html>
